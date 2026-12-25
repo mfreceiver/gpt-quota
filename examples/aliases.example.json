@@ -1,0 +1,49 @@
+{
+  "aliases": [
+    {
+      "alias": "example-alias-delta",
+      "model": "example-model-8-delta",
+      "tier": ""
+    },
+    {
+      "alias": "example-alias-beta",
+      "model": "example-model-7-beta",
+      "tier": ""
+    },
+    {
+      "alias": "example-alias-gamma",
+      "model": "example-model-6-gamma",
+      "tier": ""
+    },
+    {
+      "alias": "example-alias-alpha",
+      "model": "example-model-5-alpha",
+      "tier": ""
+    },
+    {
+      "alias": "example-alias-delta-fast",
+      "model": "example-model-8-delta",
+      "tier": "fast"
+    },
+    {
+      "alias": "example-alias-beta-fast",
+      "model": "example-model-7-beta",
+      "tier": "fast"
+    },
+    {
+      "alias": "example-alias-gamma-fast",
+      "model": "example-model-6-gamma",
+      "tier": "fast"
+    },
+    {
+      "alias": "example-alias-alpha-fast",
+      "model": "example-model-5-alpha",
+      "tier": "fast"
+    },
+    {
+      "alias": "example-alias-delta-ultrafast",
+      "model": "example-model-7-delta",
+      "tier": "ultrafast"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+# Example nginx reverse-proxy snippet for gptquota (fictional names/addresses).
+#
+# Two planes, two locations. The dashboard is prefix-agnostic (links are
+# query-string-only relative URLs and the form posts back to the current URL),
+# so you may strip the path prefix or keep it.
+#
+# Serve the query plane over HTTPS only: the session cookie is deliberately
+# sent without `Secure` (see SECURITY.md), and a bearer token passed as ?token=
+# lands in the browser history and in every access log on the path.
+
+# --- query plane: JSON API + dashboard -------------------------------
+# https://usage.example.com/tenant/            -> dashboard
+# https://usage.example.com/tenant/usage       -> /usage
+# https://usage.example.com/tenant/usage/...   -> /usage/requests|daily|prices
+location /tenant/ {
+    proxy_pass http://127.0.0.1:8791/;              # trailing "/" strips the prefix
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header Authorization $http_authorization;   # API clients use Bearer
+    proxy_set_header X-Real-IP $remote_addr;              # source_ip: edge MUST overwrite
+    proxy_set_header X-Forwarded-Proto $scheme;
+    # gptquota already answers every query-plane response with Cache-Control: no-store.
+    access_log /var/log/nginx/gptquota.access.log;  # keep this log private (see above)
+}
+
+# --- data plane: OpenAI-compatible /v1/* (optional) ------------------
+# Clients point their base URL at https://api.example.com/tenant/v1
+location /tenant/v1/ {
+    proxy_pass http://127.0.0.1:8790/v1/;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header Authorization $http_authorization;   # upstream API key, untouched
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_buffering off;                 # SSE streaming must not be buffered
+    proxy_request_buffering off;         # large uploads stream through
+    proxy_read_timeout 600s;
+}

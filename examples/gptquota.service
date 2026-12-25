@@ -1,0 +1,59 @@
+# Example systemd unit for ONE single-account gptquota instance.
+#
+# Fictional values throughout: adjust user, paths, ports and the upstream URL.
+# Install as /etc/systemd/system/gptquota.service (one unit per account; give
+# each instance its own -listen / -proxy-listen ports, -db and config directory),
+# then: systemctl daemon-reload && systemctl enable --now gptquota
+#
+# Layout assumed here:
+#   /etc/gptquota/{auth.json,token,prices.json,aliases.json}   config  (root:gptquota 0640)
+#   /var/lib/gptquota/m.db                                       SQLite metering DB
+# auth.json is the upstream account's auth JSON (access_token, account_id).
+# It is re-read before every /usage call, so it may be a symlink to the file
+# your upstream gateway keeps rotating — but it must stay readable by the
+# service user (add the owning group to SupplementaryGroups=).
+
+[Unit]
+Description=gptquota metering proxy and usage dashboard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/gptquota -strict \
+  -listen 127.0.0.1:8791 \
+  -proxy-listen 127.0.0.1:8790 \
+  -cpa-upstream http://127.0.0.1:8319 \
+  -auth-file /etc/gptquota/auth.json \
+  -token-file /etc/gptquota/token \
+  -db /var/lib/gptquota/m.db \
+  -prices /etc/gptquota/prices.json \
+  -aliases /etc/gptquota/aliases.json \
+  -name example
+User=gptquota
+Group=gptquota
+# SupplementaryGroups=upstream
+Restart=on-failure
+RestartSec=5
+UMask=0077
+StateDirectory=gptquota
+ConfigurationDirectory=gptquota
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallFilter=@system-service
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,34 @@
+# Build output
+gptquota
+gptquota-*
+*.exe
+
+# Runtime state — never commit real values
+auth.json
+*token*
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.wal
+*.shm
+
+# Logs, backups, coverage profiles
+*.log
+*.bak*
+*.out
+coverage/
+cover.html
+
+# Local configuration and secrets
+.env
+.env.*
+*.local.json
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
