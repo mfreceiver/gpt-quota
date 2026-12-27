@@ -36,6 +36,43 @@ printf 'devtoken' > /tmp/gq/token
 `make smoke` runs the same thing against an unreachable upstream in an isolated
 temporary directory and asserts on the query and data planes (needs `curl` and `jq`).
 
+## Run with a dedicated system user
+
+Run these commands from the repository root on Linux. Configure a reachable upstream before forwarding real requests.
+
+Create a private directory with the three files the process needs and start it
+(**all example names, prices and addresses here are fictional**, see
+[examples](README.md)):
+
+```sh
+sudo useradd --system --home-dir /var/lib/gptquota --shell /usr/sbin/nologin gptquota
+sudo install -d -m 0750 -o root -g gptquota /etc/gptquota
+sudo install -d -m 0700 -o gptquota -g gptquota /var/lib/gptquota
+
+# 1) the upstream account's auth JSON — copy from wherever your client keeps it (secret!)
+sudo install -m 0640 -o root -g gptquota /path/to/auth.json /etc/gptquota/auth.json
+
+# 2) a bearer token for the query plane
+printf '%s\n' "$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')" | sudo install -m 0640 -o root -g gptquota /dev/stdin /etc/gptquota/token
+
+# 3) your price table (and, optionally, alias table) — start from the fictional examples
+sudo install -m 0640 -o root -g gptquota examples/prices.example.json /etc/gptquota/prices.json
+
+sudo setpriv --reuid gptquota --regid gptquota --init-groups ./gptquota -strict \
+  -listen 127.0.0.1:8791 -proxy-listen 127.0.0.1:8790 \
+  -cpa-upstream http://127.0.0.1:8319 \
+  -auth-file /etc/gptquota/auth.json -token-file /etc/gptquota/token \
+  -db /var/lib/gptquota/m.db -prices /etc/gptquota/prices.json \
+  -name example
+```
+
+Log lines `query plane bound on 127.0.0.1:8791` and `data plane bound on
+127.0.0.1:8790 -> http://127.0.0.1:8319` mark a successful start. Point clients at
+`http://127.0.0.1:8790/v1` (same API key as before) and open
+`http://127.0.0.1:8791/?token=<token>` in a browser. For a long-running setup use the
+hardened unit in [`gptquota.service`](gptquota.service); behind a
+reverse proxy see [`nginx.conf.example`](nginx.conf.example).
+
 ## Price table
 
 ```json
